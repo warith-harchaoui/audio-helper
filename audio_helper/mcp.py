@@ -5,11 +5,11 @@ A thin adapter that exposes the FastAPI app from :mod:`audio_helper.api` as MCP
 tools, so any MCP-aware host (an agent runtime, an IDE integration, a custom
 shell) can call the audio-helper actions — convert, chunk, silence, concat,
 room tone, split, Demucs source separation, duration, MFCC resemblance — as
-first-class tools. Uses `fastapi-mcp`
-(https://github.com/tadata-org/fastapi_mcp): one wrapper publishes the whole
+first-class tools. Uses `fastmcp`
+(https://github.com/tadata-org/fastmcp): one wrapper publishes the whole
 existing HTTP surface, so the routes are never duplicated.
 
-Install the extra to pull in ``fastapi-mcp``::
+Install the extra to pull in ``fastmcp``::
 
     pip install "audio-helper[mcp]"
 
@@ -25,8 +25,10 @@ Warith Harchaoui, Ph.D. — https://linkedin.com/in/warith-harchaoui/
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 try:
-    from fastapi_mcp import FastApiMCP
+    from fastmcp import FastMCP
 except ImportError as exc:  # pragma: no cover - exercised only without the extra
     raise ImportError(
         'The MCP surface needs the [mcp] extra: pip install "audio-helper[mcp]"'
@@ -37,22 +39,29 @@ from audio_helper.api import app
 
 # Publish the HTTP endpoints (convert / chunk / silence / concat / roomtone /
 # split / separate / duration / resemblance) as MCP tools.
-mcp = FastApiMCP(
-    app,
+mcp = FastMCP.from_fastapi(
+    app=app,
     name="audio-helper",
-    description=(
+    instructions=(
         "audio-helper MCP tools: load, convert, chunk, concatenate, split, "
         "generate silence, mix room tone, run Demucs source separation, "
         "measure duration, and score MFCC-based resemblance between audio "
         "files — entirely on the local machine."
     ),
 )
-# Newer fastapi-mcp splits mount() into transport-specific mount_http(); fall back to
-# the legacy mount() so a range of fastapi-mcp versions keeps working.
-if hasattr(mcp, "mount_http"):
-    mcp.mount_http()
-else:  # pragma: no cover - legacy fastapi-mcp
-    mcp.mount()
+_mcp_app = mcp.http_app(path="/mcp", json_response=True)
+_orig_lifespan = app.router.lifespan_context
+
+
+@asynccontextmanager
+async def _mcp_lifespan(target_app):
+    async with _orig_lifespan(target_app), _mcp_app.lifespan(target_app):
+        yield
+
+
+app.router.lifespan_context = _mcp_lifespan
+for _route in _mcp_app.routes:
+    app.router.routes.append(_route)
 
 
 def main(argv: list[str] | None = None) -> None:
