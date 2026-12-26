@@ -137,6 +137,10 @@ Download the test file — [example.mp3](https://deraison.ai/example.mp3), 60
 seconds of a badly recorded JFK speech, MP3 at 48 kHz stereo — then load it,
 re-encode it, cut it into windows and put it back together:
 
+```bash
+curl -LO https://deraison.ai/example.mp3
+```
+
 ```python
 import audio_helper as ah
 import os_helper as osh
@@ -170,6 +174,7 @@ Demucs bundle declares them in). It works on speech as well as on songs, and
 it needs the `[demucs]` extra plus that one-time 335 MB weight download.
 
 ```python
+# needs: pip install "audio-helper[demucs]"
 import audio_helper as ah
 
 sources = ah.separate_sources(
@@ -199,9 +204,9 @@ as a CLI, a FastAPI HTTP surface and MCP tools:
 import audio_helper as ah
 
 # CLI (installed automatically)
-audio-helper convert --input in.mp3 --output out.wav --freq 44100
-audio-helper split --input in.mp3 --output-dir chunks/ --seconds 30
-audio-helper separate --input mix.mp3 --output-dir stems/
+audio-helper convert in.mp3 --output out.wav --freq 44100
+audio-helper split in.mp3 --output-dir chunks/ --seconds 30
+audio-helper separate mix.mp3 --output-dir stems/
 audio-helper resemblance --a a.mp3 --b b.mp3
 
 

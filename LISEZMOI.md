@@ -141,6 +141,10 @@ Téléchargez le fichier de test — [example.mp3](https://deraison.ai/example.m
 60 secondes d'un discours de JFK très mal enregistré, en MP3 48 kHz stéréo —
 puis chargez-le, réencodez-le, découpez-le en fenêtres avant de le recoller :
 
+```bash
+curl -LO https://deraison.ai/example.mp3
+```
+
 ```python
 import audio_helper as ah
 import os_helper as osh
@@ -176,6 +180,7 @@ aussi bien sur la parole que sur les chansons. Elle réclame l'extra `[demucs]`
 ainsi que ce téléchargement unique de 335 Mo de poids.
 
 ```python
+# il faut : pip install "audio-helper[demucs]"
 import audio_helper as ah
 
 sources = ah.separate_sources(
@@ -205,9 +210,9 @@ exposées en CLI, en API HTTP FastAPI et en outils MCP :
 import audio_helper as ah
 
 # CLI (installée automatiquement)
-audio-helper convert --input in.mp3 --output out.wav --freq 44100
-audio-helper split --input in.mp3 --output-dir chunks/ --seconds 30
-audio-helper separate --input mix.mp3 --output-dir stems/
+audio-helper convert in.mp3 --output out.wav --freq 44100
+audio-helper split in.mp3 --output-dir chunks/ --seconds 30
+audio-helper separate mix.mp3 --output-dir stems/
 audio-helper resemblance --a a.mp3 --b b.mp3
 
 

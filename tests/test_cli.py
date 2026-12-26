@@ -193,3 +193,49 @@ def test_main_prints_clean_error_on_a_real_unreadable_file(tmp_path, capsys):
         sys.argv = old_argv
     captured = capsys.readouterr()
     assert captured.out.startswith("Error:") or captured.err.startswith("Error:")
+
+
+_ONE_INPUT = ("convert", "duration", "chunk", "roomtone", "split", "separate")
+
+
+@pytest.mark.parametrize("sub", _ONE_INPUT)
+def test_one_input_commands_take_the_file_positionally(sub):
+    """Every single-input command lists ``INPUT`` in its usage line.
+
+    The DX review of 2026-12-21 typed ``audio-helper duration example.mp3``,
+    as one does with ffmpeg or sox, and got "Missing option '--input'".
+    """
+    result = CliRunner().invoke(cli, [sub, "--help"])
+    assert result.exit_code == 0, result.output
+    assert f"{sub} [OPTIONS] INPUT" in result.output
+    assert "--input" in result.output
+
+
+@pytest.mark.parametrize("spelling", ["positional", "option"])
+def test_duration_reads_the_same_file_under_both_spellings(monkeypatch, tmp_path, spelling):
+    path = tmp_path / "a.wav"
+    path.write_bytes(b"")
+    monkeypatch.setattr("audio_helper.cli.get_audio_duration", lambda p: 1.5)
+    argv = [str(path)] if spelling == "positional" else ["--input", str(path)]
+    result = CliRunner().invoke(cli, ["duration", *argv])
+    assert result.exit_code == 0, result.output
+    assert result.output.strip() == "1.500000"
+
+
+def test_input_given_twice_or_never_is_a_usage_error(tmp_path):
+    path = tmp_path / "a.wav"
+    path.write_bytes(b"")
+    twice = CliRunner().invoke(cli, ["duration", str(path), "--input", str(path)])
+    never = CliRunner().invoke(cli, ["duration"])
+    assert twice.exit_code == never.exit_code == 2
+    assert "either INPUT or --input" in twice.output
+    assert "INPUT or --input" in never.output
+
+
+def test_help_does_not_load_scipy_signal():
+    """``--help`` must stay light: scipy.signal alone cost 2 s of import."""
+    import subprocess
+
+    code = "import sys, audio_helper.cli; print('scipy.signal' in sys.modules)"
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert proc.stdout.strip() == "False", proc.stderr

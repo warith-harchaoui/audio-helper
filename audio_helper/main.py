@@ -47,8 +47,9 @@ import ffmpeg
 import numpy as np
 import os_helper as osh
 import scipy.io.wavfile as wav
-from scipy.fftpack import dct
-from scipy.signal import get_window, resample
+
+# scipy.signal and scipy.fftpack are imported where they are used: loading them
+# costs about 2 s, which every `audio-helper --help` used to pay.
 from tqdm import tqdm
 
 # ``torch`` / ``torchaudio`` are optional (demucs extra) dependencies. Import
@@ -1194,6 +1195,8 @@ def separate_sources(
         # check sample rate
         if sample_rate != separator_engine_sample_rate:
             num_samples = int(len(audio) * sample_rate / separator_engine_sample_rate)
+            from scipy.signal import resample
+
             audio = resample(audio, num_samples)
 
         osh.make_directory(output_folder)
@@ -1861,6 +1864,9 @@ def mfcc(
     frames = pad_signal[indices.astype(np.int32, copy=False)]
 
     # 3. Windowing: Apply a Hamming window to reduce spectral leakage
+    from scipy.fftpack import dct
+    from scipy.signal import get_window
+
     frames *= get_window("hamming", frame_length)
 
     # 4. FFT and Power Spectrum: Compute the FFT and power spectrum for each frame

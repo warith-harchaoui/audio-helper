@@ -49,8 +49,11 @@ Warith Harchaoui, Ph.D. — https://linkedin.com/in/warith-harchaoui/
 
 from __future__ import annotations
 
+import functools
 import json
 import sys
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 import click
 
@@ -66,6 +69,53 @@ from . import (
     sound_resemblance,
     split_audio_regularly,
 )
+
+# ---------------------------------------------------------------------------
+# The input file, positional or ``--input``
+#
+# ffmpeg, sox and ls all take the file positionally, so ``audio-helper
+# duration song.mp3`` is what a newcomer types first. ``--input`` stays, so no
+# script written against the earlier spelling breaks.
+# ---------------------------------------------------------------------------
+
+
+F = TypeVar("F", bound=Callable[..., Any])
+
+
+def _input_file(help_: str = "Input audio path.") -> Callable[[F], F]:
+    """Take a command's input as ``INPUT`` or as ``--input``, never both.
+
+    Parameters
+    ----------
+    help_ : str
+        Help text of the ``--input`` option.
+
+    Returns
+    -------
+    Callable
+        A decorator that adds both spellings and hands the command one
+        ``input_`` argument.
+    """
+
+    def decorate(func: F) -> F:
+        @functools.wraps(func)
+        def wrapper(*args: Any, input_pos: str | None, input_opt: str | None, **kwargs: Any) -> Any:
+            if input_pos and input_opt:
+                raise click.UsageError("Give the input once: either INPUT or --input.")
+            if not (input_pos or input_opt):
+                raise click.UsageError("Missing the input file: pass it as INPUT or --input.")
+            return func(*args, input_=input_pos or input_opt, **kwargs)
+
+        wrapper = click.option(
+            "--input", "input_opt", default=None, type=click.Path(exists=True), help=help_
+        )(wrapper)
+        wrapper = click.argument(
+            "input_pos", metavar="INPUT", required=False, type=click.Path(exists=True)
+        )(wrapper)
+        return wrapper  # type: ignore[return-value]
+
+    return decorate
+
 
 # ---------------------------------------------------------------------------
 # Top-level group
@@ -98,9 +148,7 @@ def cli() -> None:
 
 
 @cli.command()
-@click.option(
-    "--input", "input_", required=True, type=click.Path(exists=True), help="Input audio path."
-)
+@_input_file("Input audio path.")
 @click.option("--output", required=True, type=click.Path(), help="Output audio path.")
 @click.option(
     "--freq", type=int, default=44100, show_default=True, help="Target sample rate in Hz."
@@ -148,7 +196,7 @@ def convert(
 
 
 @cli.command()
-@click.option("--input", "input_", required=True, type=click.Path(exists=True), help="Audio path.")
+@_input_file("Audio path.")
 def duration(input_: str) -> None:
     """Print the duration of an audio file, in seconds."""
     click.echo(f"{get_audio_duration(input_):.6f}")
@@ -160,7 +208,7 @@ def duration(input_: str) -> None:
 
 
 @cli.command()
-@click.option("--input", "input_", required=True, type=click.Path(exists=True))
+@_input_file()
 @click.option("--start", type=float, required=True, help="Start time in seconds.")
 @click.option("--end", type=float, required=True, help="End time in seconds.")
 @click.option("--output", type=click.Path(), default=None, help="Output path (auto if omitted).")
@@ -237,7 +285,7 @@ def concat(
 
 
 @cli.command()
-@click.option("--input", "input_", required=True, type=click.Path(exists=True))
+@_input_file()
 @click.option("--output", type=click.Path(), default=None)
 @click.option("--db", type=float, default=-42.0, show_default=True, help="Noise level in dB.")
 @click.option(
@@ -269,7 +317,7 @@ def roomtone(
 
 
 @cli.command()
-@click.option("--input", "input_", required=True, type=click.Path(exists=True))
+@_input_file()
 @click.option(
     "--output-dir", required=True, type=click.Path(), help="Folder that receives the chunks."
 )
@@ -299,7 +347,7 @@ def split(
 
 
 @cli.command()
-@click.option("--input", "input_", required=True, type=click.Path(exists=True))
+@_input_file()
 @click.option("--output-dir", type=click.Path(), default=None)
 @click.option("--device", default=None, help="'cuda' / 'cpu' / None (auto).")
 @click.option(
