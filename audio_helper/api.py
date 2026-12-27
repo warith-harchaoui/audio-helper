@@ -121,7 +121,7 @@ app = FastAPI(
 
 
 @app.exception_handler(AssertionError)
-async def _assertion_error_handler(request: Request, exc: AssertionError) -> JSONResponse:
+async def _assertion_error_handler(_request: Request, exc: AssertionError) -> JSONResponse:
     """Map a library ``AssertionError`` to HTTP 400 instead of a generic 500.
 
     Every ``main.py`` function validates its inputs with bare ``assert``
@@ -133,13 +133,13 @@ async def _assertion_error_handler(request: Request, exc: AssertionError) -> JSO
 
 
 @app.exception_handler(ValueError)
-async def _value_error_handler(request: Request, exc: ValueError) -> JSONResponse:
+async def _value_error_handler(_request: Request, exc: ValueError) -> JSONResponse:
     """Map a library ``ValueError`` (e.g. ``load_audio`` on unreadable input) to 400."""
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
 @app.exception_handler(ffmpeg.Error)
-async def _ffmpeg_error_handler(request: Request, exc: ffmpeg.Error) -> JSONResponse:
+async def _ffmpeg_error_handler(_request: Request, exc: ffmpeg.Error) -> JSONResponse:
     """Map an ``ffmpeg.Error`` (bad/corrupt upload ffmpeg itself rejects) to 400."""
     detail = exc.stderr.decode("utf-8", "replace") if exc.stderr else str(exc)
     return JSONResponse(status_code=400, content={"detail": f"ffmpeg failed: {detail}"})
