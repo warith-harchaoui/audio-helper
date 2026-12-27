@@ -6,7 +6,7 @@ tools, so any MCP-aware host (an agent runtime, an IDE integration, a custom
 shell) can call the audio-helper actions — convert, chunk, silence, concat,
 room tone, split, Demucs source separation, duration, MFCC resemblance — as
 first-class tools. Uses `fastmcp`
-(https://github.com/tadata-org/fastmcp): one wrapper publishes the whole
+(https://github.com/PrefectHQ/fastmcp): one wrapper publishes the whole
 existing HTTP surface, so the routes are never duplicated.
 
 Install the extra to pull in ``fastmcp``::

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The input file is positional.** `audio-helper duration song.mp3` works as with ffmpeg or sox, on `convert`, `duration`, `chunk`, `roomtone`, `split` and `separate`. `--input` is still accepted, though giving both is a usage error.
+
+### Changed
+
+- **`audio-helper --help` no longer loads `scipy.signal`.** The import moved into the functions that use it, so the help takes 0.7 s instead of 3.0 s on a loaded machine.
+- **The quick start shows the `curl` call of its HTTP example.** The separation block names the `[demucs]` extra at its top.
+- **The Windows console fix comes from os-helper.** The cp1252 fix of the previous release now calls os-helper's `console_never_refuses_a_character()` in place of a local copy of that function. os-helper 4.3.0 is the new minimum.
+- **os-helper's `Catalog.render_page` draws the GUI page.** `render_gui` delegates to it. The page is identical to the byte, in French, in English and in an unknown language.
+- **The MCP (Model Context Protocol) surface runs on FastMCP.** Installing the `[mcp]` extra now pulls `fastmcp` in place of `fastapi-mcp` and its `mcp<2` cap, which clashed with every package needing version 2 of the `mcp` library. Python 3.11 and later get fastmcp 4, built on `mcp` 2.x, while Python 3.10 gets fastmcp 3, which stays on `mcp` 1.x. Every HTTP route is published as a tool at the same `/mcp` path, as before.
+
+### Fixed
+
+- **`audio-helper-mcp` without its extra prints one line.** A missing extra ended in a traceback that buried the install command. The command, `--help` included, now prints that command (`pip install "audio-helper[mcp]"`) on one line and exits 1. A library import of the module raises `ImportError` as before.
+
 ## [2.7.1] - 2026-12-07
 
 ### Fixed
