@@ -81,10 +81,11 @@ audio-helper separate --input IN [--output-dir OUTDIR] [--device cuda|cpu] \
     [--workers N] [--output-format EXT] [--overwrite]
 ```
 Runs a local Demucs and writes one file per stem (vocals / drums / bass /
-other), printing the stem-to-path map as JSON. Stems are not selectable: Demucs
+other), printing the stem-to-path map under `data` in a JSON envelope
+(`ok`, `data`, `error`). Stems are not selectable: Demucs
 produces all four. First run downloads the model weights once; every run after
 that is offline. Without the `[demucs]` extra the command fails fast with an
-install hint and exit code 2.
+install hint, `ok` false in the envelope and exit code 2.
 
 ## `resemblance` — MFCC similarity
 

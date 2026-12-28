@@ -410,11 +410,13 @@ $ audio-helper separate    --input mix.mp3 --output-dir stems/   # needs [demucs
 ```
 
 Single-file commands print the path, `split` prints one absolute path per line,
-`separate` prints JSON — so each one pipes into the next. `concat` accepts both
+`separate` prints one JSON envelope (`ok`, `data`, `error`), so each one pipes
+into the next. `concat` accepts both
 spellings: the list above, or the flag repeated as
 `--inputs a.mp3 --inputs b.mp3`. `separate` is the one subcommand not run for
 this page, for the same weight-download reason as recipe 7; without `torch` it
-exits 2 with a one-line `error:` instead of a traceback.
+exits 2 with `ok` false in the envelope and one `Error:` line on stderr,
+never a traceback.
 
 The `--overwrite` flags above are not noise: `split`, `concat`, `silence` and
 `roomtone` default to `--no-overwrite`, while `convert` and `chunk` default to

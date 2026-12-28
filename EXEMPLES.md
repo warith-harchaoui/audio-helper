@@ -419,12 +419,13 @@ $ audio-helper separate    --input mix.mp3 --output-dir stems/   # nécessite [d
 ```
 
 Les commandes à fichier unique affichent le chemin, `split` affiche un chemin
-absolu par ligne, `separate` affiche du JSON : chacune se branche donc sur la
-suivante. `concat` accepte les deux écritures, la liste ci-dessus ou le drapeau
+absolu par ligne, `separate` affiche une enveloppe JSON (`ok`, `data`, `error`). Chacune se
+branche donc sur la suivante. `concat` accepte les deux écritures, la liste du bloc précédent ou le drapeau
 répété sous la forme `--inputs a.mp3 --inputs b.mp3`. `separate` est la seule
 sous-commande non exécutée pour cette page, pour la même raison de
 téléchargement de poids que la recette 7 ; sans `torch`, elle sort en code 2
-avec une ligne `error:` au lieu d'une trace d'appels.
+avec `ok` à faux dans l'enveloppe et une ligne `Error:` sur stderr, jamais une
+trace d'appels.
 
 Les `--overwrite` ci-dessus ne sont pas du décor : `split`, `concat`, `silence`
 ainsi que `roomtone` partent sur `--no-overwrite`, tandis que `convert` et

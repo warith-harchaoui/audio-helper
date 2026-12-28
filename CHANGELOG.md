@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- **`separate` prints one envelope, `{"ok", "data", "error"}`.** The stem-to-path map moves under `data`. A missing `[demucs]` extra still exits 2, now with `ok` false and the `ImportError` named in `error`. It printed a bare `error:` line before, which a program could not tell from a result. Read `.data.vocals` where a script read `.vocals`.
+
 ### Added
 
 - **The input file is positional.** `audio-helper duration song.mp3` works as with ffmpeg or sox, on `convert`, `duration`, `chunk`, `roomtone`, `split` and `separate`. `--input` is still accepted, though giving both is a usage error.

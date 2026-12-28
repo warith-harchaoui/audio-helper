@@ -50,7 +50,6 @@ Warith Harchaoui, Ph.D. — https://linkedin.com/in/warith-harchaoui/
 from __future__ import annotations
 
 import functools
-import json
 import sys
 from collections.abc import Callable
 from typing import Any, TypeVar
@@ -61,6 +60,7 @@ import os_helper as osh
 # The library functions — one source of truth, shared with the HTTP surface.
 from . import (
     audio_concatenation,
+    envelope,
     extract_audio_chunk,
     generate_silent_audio,
     get_audio_duration,
@@ -127,7 +127,14 @@ def _input_file(help_: str = "Input audio path.") -> Callable[[F], F]:
 # ---------------------------------------------------------------------------
 
 
+class _Group(envelope.Group):
+    """The command group: one JSON envelope, one error line (see envelope)."""
+
+    json_by_default = frozenset({"separate"})
+
+
 @click.group(
+    cls=_Group,
     epilog="⭐️ on GitHub: https://github.com/warith-harchaoui/audio-helper",
     context_settings={"help_option_names": ["-h", "--help"], "max_content_width": 100},
 )
@@ -379,10 +386,11 @@ def separate(
             output_format=output_format,
         )
     except ImportError as exc:
-        # Surface a clean error rather than a raw traceback in the terminal.
-        click.echo(f"error: {exc}", err=True)
-        sys.exit(2)
-    click.echo(json.dumps(result, indent=2))
+        # A missing [demucs] extra exits 2: it is an install to make, not a failure.
+        missing = click.ClickException(f"ImportError: {exc}")
+        missing.exit_code = 2
+        raise missing from exc
+    envelope.emit(result)
 
 
 # ---------------------------------------------------------------------------
