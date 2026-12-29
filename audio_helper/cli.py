@@ -56,11 +56,11 @@ from typing import Any, TypeVar
 
 import click
 import os_helper as osh
+from os_helper import envelope
 
 # The library functions — one source of truth, shared with the HTTP surface.
 from . import (
     audio_concatenation,
-    envelope,
     extract_audio_chunk,
     generate_silent_audio,
     get_audio_duration,

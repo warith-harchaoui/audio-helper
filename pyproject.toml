@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "audio-helper"
-version = "2.7.1"
+version = "2.8.0"
 description = "Audio Helper — utility functions for processing audio files exposed as library, CLI and FastAPI HTTP surface. Load audio, convert formats, separate audio sources (Demucs), split and concatenate audio. Shannon-correct resampling via ffmpeg/libswresample."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -27,38 +27,38 @@ classifiers = [
     "Topic :: Multimedia :: Sound/Audio :: Conversion",
 ]
 dependencies = [
-    "os-helper>=4.3.0,<5",
+    "os-helper>=4.4.0",
     # The CLI is not an optional surface any more, so click cannot be an
     # optional dependency any more. See the 2.5.0 changelog entry.
-    "click>=8.1,<9",
-    "ffmpeg-python>=0.2.0,<0.3",
-    "tqdm>=4.67.1,<5",
-    "scipy>=1.15.1,<2",
+    "click>=8.1",
+    "ffmpeg-python>=0.2.0",
+    "tqdm>=4.67.1",
+    "scipy>=1.15.1",
     "numpy>=1.24",
 ]
 
 [project.optional-dependencies]
-demucs = ["torch>=2.5.1,<3", "torchaudio>=2.5.1,<3"]
+demucs = ["torch>=2.5.1", "torchaudio>=2.5.1"]
 # FastAPI HTTP surface (audio_helper.api). uvicorn + python-multipart
 # so multipart file uploads work out of the box.
 api = [
-    "fastapi>=0.111,<1",
-    "uvicorn>=0.30,<1",
-    "python-multipart>=0.0.9,<1",
+    "fastapi>=0.111",
+    "uvicorn>=0.30",
+    "python-multipart>=0.0.9",
 ]
 # MCP surface (audio_helper.mcp) — exposes the SAME FastAPI app from `[api]`
 # as MCP tools via fastmcp; needs the api extra's runtime deps too.
 mcp = [
     "audio-helper[api]",
-    "fastmcp>=3.4,<4; python_version < '3.11'",
-    "fastmcp>=4.0,<5; python_version >= '3.11'",
+    "fastmcp>=3.4; python_version < '3.11'",
+    "fastmcp>=4.0; python_version >= '3.11'",
 ]
 # `dev` keeps the bar low for CI — pytest + httpx (for FastAPI TestClient)
 # + fastmcp (so the MCP surface is actually exercised on every push).
 # click is NOT listed here: it is a core dependency, so naming it again would
 # only let the two pins drift. To run the integration suite (which exercises
 # Demucs), install with `pip install -e .[dev,demucs]`.
-dev = ["pytest>=8", "pytest-timeout>=2.3", "httpx>=0.27", "fastapi>=0.111,<1", "python-multipart>=0.0.9,<1", "fastmcp>=3.4,<4; python_version < '3.11'", "fastmcp>=4.0,<5; python_version >= '3.11'"]
+dev = ["pytest>=8", "pytest-timeout>=2.3", "httpx>=0.27", "fastapi>=0.111", "python-multipart>=0.0.9", "fastmcp>=3.4; python_version < '3.11'", "fastmcp>=4.0; python_version >= '3.11'"]
 
 [project.scripts]
 # The command line. One implementation, in click.

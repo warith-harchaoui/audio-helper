@@ -2,7 +2,7 @@
 Every JSON the CLI prints is one envelope, ``{ok, data, error}``.
 
 The suite settled the contract on 2026-12-28 (see
-:mod:`audio_helper.envelope`). ``separate`` prints its stems inside it. A
+:mod:`os_helper.envelope`). ``separate`` prints its stems inside it. A
 missing ``[demucs]`` extra still exits 2, now with ``ok`` false and the
 ``ImportError`` named in ``error``, where it used to print a bare line that a
 program could not tell from a result. Nothing here runs Demucs.
