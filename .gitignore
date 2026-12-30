@@ -248,3 +248,6 @@ data/
 
 # Local agent permission state: machine-specific, never shared.
 .claude/
+
+# unllm review sessions (local working state)
+.unllm/
