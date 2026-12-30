@@ -388,7 +388,8 @@ def separate(
     except ImportError as exc:
         # A missing [demucs] extra exits 2: it is an install to make, not a failure.
         missing = click.ClickException(f"ImportError: {exc}")
-        missing.exit_code = 2
+        # click types exit_code as a ClassVar yet reads it per instance.
+        missing.exit_code = 2  # type: ignore[misc]
         raise missing from exc
     envelope.emit(result)
 

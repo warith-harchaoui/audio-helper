@@ -297,7 +297,12 @@ def convert(
 
 
 @app.post("/duration", tags=["reads"])
-def duration(file: UploadFile = File(...), background: BackgroundTasks = None) -> JSONResponse:
+def duration(
+    file: UploadFile = File(...),
+    # FastAPI injects BackgroundTasks only when the annotation is exactly that
+    # class, so the None default cannot be typed Optional.
+    background: BackgroundTasks = None,  # type: ignore[assignment]
+) -> JSONResponse:
     """Return the duration in seconds of the uploaded audio file."""
     tmp = _new_tmpdir()
     try:

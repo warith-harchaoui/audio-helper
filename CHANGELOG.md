@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **mypy checks `audio_helper` in the pre-push gate and in CI.** The checker targets Python 3.12 because NumPy 2.5 writes its stubs in PEP 695 syntax, which mypy parses only from 3.12 on. The Floor CI job still installs the package on 3.10. Torch is now reached through a plain module handle, so the two lazy-import helpers return `ModuleType`. `mel_to_hz` takes a scalar or an array. `mel_filter_banks` takes a float `high_freq`, as its callers already passed. `separate_sources` raises `RuntimeError` if the model is still missing after its setup, a state the setup never leaves.
+
 ## [2.8.0] - 2026-12-29
 
 ### Changed (breaking)

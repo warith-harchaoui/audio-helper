@@ -40,7 +40,8 @@ import concurrent.futures
 import logging
 import os
 import re
-from typing import TYPE_CHECKING
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, cast
 
 # Third-party: ffmpeg wrapper, numpy, scipy signal/IO helpers, progress bar.
 import ffmpeg
@@ -59,7 +60,6 @@ from tqdm import tqdm
 # purely in the (never-evaluated) annotation strings.
 if TYPE_CHECKING:
     import torch
-    import torchaudio
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +73,7 @@ _DEMUCS_EXTRA_HINT: str = (
 )
 
 
-def _require_torch() -> torch:
+def _require_torch() -> ModuleType:
     """Import and return the optional :mod:`torch` module lazily.
 
     Torch is only needed by the Demucs-backed source-separation path, so we
@@ -100,7 +100,7 @@ def _require_torch() -> torch:
         raise ImportError(_DEMUCS_EXTRA_HINT) from exc
 
 
-def _require_torchaudio() -> torchaudio:
+def _require_torchaudio() -> ModuleType:
     """Import and return the optional :mod:`torchaudio` module lazily.
 
     Mirror of :func:`_require_torch` for the :mod:`torchaudio` dependency,
@@ -552,10 +552,10 @@ def load_audio(
     if to_numpy:
         return audio, sample_rate
 
-    torch = _require_torch()
+    torch_mod = _require_torch()
     # torch.Tensor with (channels, time) shape, matching prior behaviour.
     audio_t = audio.T if audio.ndim == 2 else audio
-    return torch.from_numpy(np.ascontiguousarray(audio_t)), sample_rate
+    return torch_mod.from_numpy(np.ascontiguousarray(audio_t)), sample_rate
 
 
 #: Codecs whose stream has no compressed bitrate to carry over. Their figure
@@ -870,7 +870,8 @@ def save_audio(signal: torch.Tensor | np.ndarray, file_path: str, sample_rate: i
         is_tensor = False
 
     if is_tensor:  # (channels, time) convention
-        signal = signal.detach().cpu().numpy()
+        tensor: Any = signal
+        signal = tensor.detach().cpu().numpy()
         if len(signal.shape) == 1:
             signal = signal.reshape(1, -1)  # (1, time) convention
 
@@ -946,7 +947,7 @@ def _separate_sources(
     separated sources are then reassembled into the final output tensor.
     """
 
-    torch = _require_torch()
+    torch_mod = _require_torch()
     # Do not use all cores and leave one for the system!
 
     # Get the number of workers from osh if nb_workers is not provided
@@ -967,15 +968,15 @@ def _separate_sources(
     # Check if cuda is available
     if device is None:
         # check pytorch device
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+        device = "cuda" if torch_mod.cuda.is_available() else "cpu"
 
     # If CUDA, limit the number of workers to 1 to avoid CUDA out-of-memory errors
-    if device == "cuda" or device == torch.device("cuda"):
+    if device == "cuda" or device == torch_mod.device("cuda"):
         nb_workers = 1
 
     # Convert the device to a torch.device object if it is a string
     if isinstance(device, str):
-        device = torch.device(device)
+        device = torch_mod.device(device)
 
     # Move the audio mixture and the model to the specified device. Unlike
     # nn.Module.to (in-place), Tensor.to returns a NEW tensor — the result
@@ -999,7 +1000,7 @@ def _separate_sources(
     from torchaudio.transforms import Fade
 
     # Initialize a tensor to store the final separated sources
-    final = torch.zeros(batch, len(model.sources), channels, length, device=device)
+    final = torch_mod.zeros(batch, len(cast(Any, model).sources), channels, length, device=device)
 
     # Calculate the total number of chunks to process
     total_chunks = (length - overlap_frames) // (chunk_len - overlap_frames) + 1
@@ -1034,7 +1035,7 @@ def _separate_sources(
         fade = Fade(fade_in_len=0, fade_out_len=fade_out_len, fade_shape="linear")
 
         chunk = mix[:, :, start:end]
-        with torch.no_grad():
+        with torch_mod.no_grad():
             out = model.forward(chunk)
         out = fade(out)
 
@@ -1151,16 +1152,21 @@ def separate_sources(
         separator_engine = bundle.get_model()
         separator_engine_sample_rate = bundle.sample_rate
 
+    engine: Any = separator_engine
+    engine_rate = separator_engine_sample_rate
+    if engine is None or engine_rate is None:
+        raise RuntimeError("The source-separation model failed to initialise.")
+
     two_channels = True
 
     # Load the audio file and resample it if needed
-    waveform, sample_rate = load_audio(
+    loaded, sample_rate = load_audio(
         input_audio_file,
-        target_sample_rate=separator_engine_sample_rate,
+        target_sample_rate=engine_rate,
         to_numpy=False,
         two_channels=two_channels,
     )
-    waveform = waveform.reshape(1, 2 if two_channels else 1, -1)
+    waveform = cast(Any, loaded).reshape(1, 2 if two_channels else 1, -1)
 
     # Normalize the audio signal
     ref = waveform.mean(0)
@@ -1168,9 +1174,9 @@ def separate_sources(
 
     # Separate the audio into sources using the multithreaded _separate_sources function
     sources = _separate_sources(
-        separator_engine,
+        engine,
         waveform,
-        separator_engine_sample_rate,
+        engine_rate,
         device=device,
         segment=10,
         overlap=0.1,
@@ -1181,20 +1187,20 @@ def separate_sources(
     sources = sources * ref.std() + ref.mean()
 
     # Get the list of sources from the model and process each source
-    sources_list = separator_engine.sources
-    sources = list(sources)
+    sources_list = engine.sources
+    source_tensors = list(sources)
 
     # Dictionary to store the output file paths for each source
     res = {}
     for stem in sources_list:
-        audio = sources.pop(0)  # in (channels, time) shape
+        audio = source_tensors.pop(0)  # in (channels, time) shape
         # convert it in scipy (time, channels) shape
         audio = audio.detach().cpu().numpy().T
         # reduce to mono which means channels = 1
         audio = np.mean(audio, axis=1)
         # check sample rate
-        if sample_rate != separator_engine_sample_rate:
-            num_samples = int(len(audio) * sample_rate / separator_engine_sample_rate)
+        if sample_rate != engine_rate:
+            num_samples = int(len(audio) * sample_rate / engine_rate)
             from scipy.signal import resample
 
             audio = resample(audio, num_samples)
@@ -1261,7 +1267,7 @@ def extract_audio_chunk(
         f"Invalid audio file (impossible to extract chunk):\n\t{audio_file}"
     )
 
-    if osh.emptystring(output_audio_filename):
+    if output_audio_filename is None or osh.emptystring(output_audio_filename):
         f, b, ext = osh.folder_name_ext(audio_file)
         s = round(start_time * 1000)  # ms
         e = round(end_time * 1000)
@@ -1368,7 +1374,7 @@ def generate_silent_audio(
     assert duration > 0, f"duration must be strictly positive, got {duration}"
 
     # Generate default output file name if not provided
-    if osh.emptystring(output_audio_filename):
+    if output_audio_filename is None or osh.emptystring(output_audio_filename):
         t = round(duration * 1000)  # Convert duration to milliseconds for the filename
         output_audio_filename = osh.join([f"silent_{t}.wav"])
 
@@ -1447,7 +1453,7 @@ def audio_concatenation(
         f"Invalid audio files (audio type):\n\t{s}"
     )
 
-    if osh.emptystring(output_audio_filename):
+    if output_audio_filename is None or osh.emptystring(output_audio_filename):
         folder, _, ext = osh.folder_name_ext(audio_files[0])
         audio_files_basename = []
         for f in audio_files:
@@ -1555,7 +1561,7 @@ def mix_room_tone(
         f"Unsupported noise color: {color!r}"
     )
 
-    if osh.emptystring(output_audio):
+    if output_audio is None or osh.emptystring(output_audio):
         folder, base, ext = osh.folder_name_ext(input_audio)
         output_audio = osh.join([folder, f"{base}-roomtone.{ext}"])
 
@@ -1661,7 +1667,7 @@ def split_audio_regularly(
     total_duration = get_audio_duration(sound_path)
 
     # Process the chunks (actual splitting)
-    time_cursor = 0
+    time_cursor: float = 0
     counter = 0
     output_audio_paths = []
     # `counter == 0` keeps the very first chunk even when the whole file is
@@ -1681,9 +1687,9 @@ def split_audio_regularly(
         time_cursor += added_duration
         counter += 1
 
-    s = "\n\t".join(output_audio_paths)
+    listing = "\n\t".join(output_audio_paths)
     logger.info(
-        f"Audio file {sound_path} split into chunks of {split_time} seconds in {chunk_folder}:\n\t{s}"
+        f"Audio file {sound_path} split into chunks of {split_time} seconds in {chunk_folder}:\n\t{listing}"
     )
 
     return output_audio_paths
@@ -1706,25 +1712,25 @@ def hz_to_mel(hz: float) -> float:
     return 2595 * np.log10(1 + hz / 700.0)
 
 
-def mel_to_hz(mel: float) -> float:
+def mel_to_hz(mel: float | np.ndarray) -> float | np.ndarray:
     """
     Convert a frequency in the Mel scale back to Hertz.
 
     Parameters
     ----------
-    mel : float
-        Frequency in Mels.
+    mel : float or np.ndarray
+        Frequency in Mels (a scalar or an array of them).
 
     Returns
     -------
-    float
-        Frequency in Hertz.
+    float or np.ndarray
+        Frequency in Hertz, of the same shape as ``mel``.
     """
     return 700 * (10 ** (mel / 2595.0) - 1)
 
 
 def mel_filter_banks(
-    num_filters: int, n_fft: int, sample_rate: int, low_freq: int, high_freq: int
+    num_filters: int, n_fft: int, sample_rate: int, low_freq: int, high_freq: float
 ) -> np.ndarray:
     """
     Compute a Mel-filter bank for given parameters.
@@ -1874,10 +1880,10 @@ def mfcc(
     pow_frames = (1.0 / n_fft) * (mag_frames**2)  # Power spectrum
 
     # 5. Mel Filter Banks: Convert the power spectrum into the Mel scale
-    high_freq = (
+    top_freq = (
         high_freq or sample_rate / 2
     )  # If not provided, use half the sample rate (Nyquist frequency)
-    mel_filters = mel_filter_banks(num_filters, n_fft, sample_rate, low_freq, high_freq)
+    mel_filters = mel_filter_banks(num_filters, n_fft, sample_rate, low_freq, top_freq)
     filter_banks = np.dot(pow_frames, mel_filters.T)
     filter_banks = np.where(filter_banks == 0, np.finfo(float).eps, filter_banks)  # Avoid log(0)
     filter_banks = 20 * np.log10(filter_banks)  # Convert to decibels (logarithmic scale)
