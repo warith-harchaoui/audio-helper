@@ -50,6 +50,7 @@ Warith Harchaoui, Ph.D. — https://linkedin.com/in/warith-harchaoui/
 from __future__ import annotations
 
 import functools
+import logging
 import sys
 from collections.abc import Callable
 from typing import Any, TypeVar
@@ -422,6 +423,9 @@ def main() -> None:
     through untouched.
     """
     osh.console_never_refuses_a_character()
+    # Warnings go to stderr with their logger name; stdout carries the result
+    # (often a JSON envelope) and nothing else. INFO progress stays quiet.
+    osh.init_logging(level=logging.WARNING, stdout=False)
     try:
         cli()
     except Exception as err:  # noqa: BLE001 — last resort: see docstring

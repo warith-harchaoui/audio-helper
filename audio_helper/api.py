@@ -45,14 +45,15 @@ Warith Harchaoui, Ph.D. — https://linkedin.com/in/warith-harchaoui/
 from __future__ import annotations
 
 import io
+import logging
 import shutil
-import tempfile
 import zipfile
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from pathlib import Path
 
 import ffmpeg
+import os_helper as osh
 
 try:
     from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -80,6 +81,8 @@ from . import (
     sound_resemblance,
     split_audio_regularly,
 )
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # App factory + shared plumbing
@@ -185,19 +188,19 @@ def _spool(upload: UploadFile, dest_dir: Path, suffix_hint: str | None = None) -
 def _cleanup(*paths: Path | str) -> None:
     """Best-effort cleanup — never let a tidy-up failure kill a response."""
     for p in paths:
+        path = str(p)
         try:
-            path = Path(p)
-            if path.is_dir():
-                shutil.rmtree(path, ignore_errors=True)
-            elif path.exists():
-                path.unlink(missing_ok=True)
-        except Exception:
-            pass
+            if osh.dir_exists(path):
+                osh.remove_directory(path)
+            else:
+                osh.remove_files([path])
+        except Exception as exc:  # noqa: BLE001 — a leftover temp dir must not replace the response
+            logger.warning("Could not remove %s: %s", path, exc)
 
 
 def _new_tmpdir() -> Path:
     """Create a request-scoped temp directory under the system temp root."""
-    return Path(tempfile.mkdtemp(prefix="audio-helper-"))
+    return Path(osh.make_temporary_directory(prefix="audio-helper-"))
 
 
 # ---------------------------------------------------------------------------

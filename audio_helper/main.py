@@ -950,13 +950,11 @@ def _separate_sources(
     torch_mod = _require_torch()
     # Do not use all cores and leave one for the system!
 
-    # Get the number of workers from osh if nb_workers is not provided
-    if nb_workers is None:
-        nb_workers = osh.get_nb_workers()
-
-    # Adjust workers count if nb_workers is negative (sklearn convention: -1 = all cores, -2 = all but one, ...)
-    if nb_workers < 0:
-        nb_workers = osh.get_nb_workers() + nb_workers + 1
+    # None means the whole pool; a negative count follows the sklearn convention
+    # (-1 = all cores, -2 = all but one, ...), which osh resolves. Zero stays
+    # zero here and is raised to one worker below.
+    if nb_workers is None or nb_workers < 0:
+        nb_workers = osh.get_nb_workers(-1 if nb_workers is None else nb_workers)
 
     # Limit the number of workers to the maximum available minus one for the system
     MAX_NB_WORKERS = osh.get_nb_workers()
