@@ -1134,7 +1134,7 @@ def separate_sources(
 
     # Check if files already exist and skip if not overwriting
     stem_keys = ["vocals", "drums", "bass", "other"]
-    stem_files = [osh.join([output_folder, f"{stem}.{output_format}"]) for stem in stem_keys]
+    stem_files = [osh.join(output_folder, f"{stem}.{output_format}") for stem in stem_keys]
     d = _overwrite_audio_list(stem_files, overwrite)
     if d is not None:
         return d
@@ -1204,7 +1204,7 @@ def separate_sources(
             audio = resample(audio, num_samples)
 
         osh.make_directory(output_folder)
-        output_audio_file = osh.join([output_folder, f"{stem}.{output_format}"])
+        output_audio_file = osh.join(output_folder, f"{stem}.{output_format}")
         save_audio(audio, output_audio_file, sample_rate)
         res[stem] = output_audio_file
 
@@ -1269,7 +1269,7 @@ def extract_audio_chunk(
         f, b, ext = osh.folder_name_ext(audio_file)
         s = round(start_time * 1000)  # ms
         e = round(end_time * 1000)
-        output_audio_filename = osh.join([f, f"{b}_chunk-{s}-{e}.{ext}"])
+        output_audio_filename = osh.join(f, f"{b}_chunk-{s}-{e}.{ext}")
 
     _refuse_output_over_input(output_audio_filename, [audio_file])
     o = _overwrite_audio_file(output_audio_filename, overwrite, [audio_file])
@@ -1374,7 +1374,7 @@ def generate_silent_audio(
     # Generate default output file name if not provided
     if output_audio_filename is None or osh.emptystring(output_audio_filename):
         t = round(duration * 1000)  # Convert duration to milliseconds for the filename
-        output_audio_filename = osh.join([f"silent_{t}.wav"])
+        output_audio_filename = osh.join(f"silent_{t}.wav")
 
     # Check if the file already exists and handle based on the overwrite flag
     if _overwrite_audio_file(output_audio_filename, overwrite) is not None:
@@ -1458,7 +1458,7 @@ def audio_concatenation(
             _, b, _ = osh.folder_name_ext(f)
             audio_files_basename.append(b)
         b = "-".join(audio_files_basename)
-        output_audio_filename = osh.join([folder, f"{b}-concatenated.{ext}"])
+        output_audio_filename = osh.join(folder, f"{b}-concatenated.{ext}")
 
     # Check if the file already exists and handle based on the overwrite flag
     _refuse_output_over_input(output_audio_filename, audio_files)
@@ -1561,7 +1561,7 @@ def mix_room_tone(
 
     if output_audio is None or osh.emptystring(output_audio):
         folder, base, ext = osh.folder_name_ext(input_audio)
-        output_audio = osh.join([folder, f"{base}-roomtone.{ext}"])
+        output_audio = osh.join(folder, f"{base}-roomtone.{ext}")
 
     _refuse_output_over_input(output_audio, [input_audio])
     if _overwrite_audio_file(output_audio, overwrite, [input_audio]) is not None:
@@ -1675,7 +1675,7 @@ def split_audio_regularly(
     # when it never reaches 1 second in the first place (that used to return
     # an empty list for any sub-1s input, silently dropping all the audio).
     while time_cursor < total_duration and (counter == 0 or total_duration - time_cursor >= 1):
-        chunk_path = osh.join([chunk_folder, f"chunk_{counter:04d}_{suffix}.{output_format}"])
+        chunk_path = osh.join(chunk_folder, f"chunk_{counter:04d}_{suffix}.{output_format}")
         s = time_cursor
         e = min(time_cursor + split_time, total_duration)
         extract_audio_chunk(sound_path, s, e, output_audio_filename=chunk_path, overwrite=overwrite)
@@ -1778,7 +1778,8 @@ def mel_filter_banks(
     hz_points = mel_to_hz(mel_points)
 
     # Convert Hz frequencies to FFT bin indices
-    bin_points = np.floor((n_fft + 1) * hz_points / sample_rate).astype(np.int32)
+    # np.asarray: mel_to_hz is typed scalar-or-array, and the bins index as an array.
+    bin_points = np.asarray(np.floor((n_fft + 1) * hz_points / sample_rate), dtype=np.int32)
 
     # Create the Mel filter bank
     fbank = np.zeros((num_filters, int(np.floor(n_fft / 2 + 1))))
