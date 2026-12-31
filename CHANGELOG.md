@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-31
+
 ### Changed
 
 - **Warnings reach stderr with the name of their module.** `audio-helper` and `audio-helper-mcp` call `osh.init_logging` at WARNING level on stderr. Standard output keeps the JSON alone, with no INFO progress lines mixed in.
